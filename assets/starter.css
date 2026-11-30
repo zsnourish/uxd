@@ -201,3 +201,8 @@ footer.site img { width: 18px; height: 18px; }
             mask-image: linear-gradient(to right, transparent 0, #000 14px, #000 calc(100% - 28px), transparent 100%);
   }
 }
+
+/* Brand logos on tool tiles: white tile, falls back to the Phosphor icon if the logo fails */
+.row-icon.has-logo { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.row-icon.has-logo i { display: none; }
+.row-icon .logo { width: 24px; height: 24px; border-radius: 5px; object-fit: contain; }
