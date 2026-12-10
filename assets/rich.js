@@ -25,6 +25,16 @@
     if (!value) return '';
     return typeof value === 'string' ? value : value.map((s) => s.text).join('');
   };
+  // Full-width "Show N older …" button that sits at the end of a list and
+  // opens the older items beneath it. Pages listen for clicks on .more-toggle.
+  window.moreToggle = function (count, open, one, many, adj) {
+    const label = open
+      ? 'Hide ' + adj + ' ' + many
+      : 'Show ' + count + ' ' + adj + ' ' + (count === 1 ? one : many);
+    return '<button type="button" class="more-toggle" aria-expanded="' + open + '" aria-controls="past">' +
+      '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<span>' + label + '</span></button>';
+  };
   window.icon = function (name, cls) {
     return '<i class="ph ph-' + esc(name) + (cls ? ' ' + cls : '') + '" aria-hidden="true"></i>';
   };

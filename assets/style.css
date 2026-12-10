@@ -374,7 +374,19 @@ footer.site { display: flex; align-items: center; justify-content: center; gap: 
 /* Updates: links at body weight; older updates match past events */
 .feed-text a { font-weight: inherit; text-decoration-color: #8fb3a0; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .feed-text a:hover { text-decoration-color: currentColor; }
-.filters:has(> .past-toggle:only-child[hidden]) { display: none; }
 .past-events .day-group:first-of-type { margin-top: 16px; }
 .past-events .feed-text { color: var(--muted); }
-.filters:has(> .past-toggle:only-child) { justify-content: flex-end; margin-bottom: 8px; }
+
+/* Show older / past: full-width button at the end of the list */
+.more-toggle {
+  width: 100%; margin-top: 20px; min-height: 44px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--tint-3); border-radius: 10px; background: var(--tint);
+  font: inherit; font-size: 14px; font-weight: 700; color: var(--sage-deep); cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+.more-toggle:hover { background: var(--tint-2); border-color: var(--sage); }
+.more-toggle:focus-visible { outline: 2px solid var(--sage); outline-offset: 2px; }
+.more-toggle svg { width: 16px; height: 16px; transition: transform 0.15s; }
+.more-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.more-toggle + .past-events { margin-top: 24px; }
