@@ -180,8 +180,13 @@
         : d.getDate() + ' ' + MONTHS[d.getMonth()] + ' – ' + e.getDate();
       const month = d.getMonth() === e.getMonth() ? MONTHS[d.getMonth()] : MONTHS[d.getMonth()] + '–' + MONTHS[e.getMonth()];
       const tileDay = multi ? d.getDate() + '–' + e.getDate() : String(d.getDate());
-      const wd = x => x.toLocaleDateString('en-GB', { weekday: multi ? 'short' : 'long' });
-      const weekday = multi ? wd(d) + ' to ' + wd(e) : wd(d);
+      // Full date, e.g. "Thursday 4 February 2027", "Tuesday 26 to Wednesday 27 January 2027".
+      const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+      const wd = x => x.toLocaleDateString('en-GB', { weekday: 'long' });
+      const my = x => LONG[x.getMonth()] + ' ' + x.getFullYear();
+      const weekday = !multi ? wd(d) + ' ' + d.getDate() + ' ' + my(d)
+        : wd(d) + ' ' + d.getDate() + (d.getMonth() === e.getMonth() ? '' : ' ' + LONG[d.getMonth()]) +
+          ' to ' + wd(e) + ' ' + e.getDate() + ' ' + my(e);
       return { d, e, multi, day, month, tileDay, weekday };
     }
 
@@ -194,12 +199,7 @@
       return 'In ' + Math.round(days / 7) + ' weeks';
     }
 
-    function fullDate(p) {
-      return p.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
-        (p.multi ? ' to ' + p.e.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
-    }
-
-    // Calendar tile: month strip over the day. Screen readers get the full date instead.
+    // Calendar tile: month strip over the day. Hidden from screen readers, which read the full date in the meta line.
     function tile(p, cls) {
       return '<div class="cal' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
         '<span class="cal-month">' + p.month + '</span>' +
@@ -215,7 +215,6 @@
           '<div class="next-body">' +
             '<h2 id="next-h" class="next-label">Next up · ' + relative(item, today) + '</h2>' +
             '<p class="next-title">' + escapeHtml(item.purpose || '') + '</p>' +
-            '<span class="sr-only">' + fullDate(p) + '. </span>' +
             renderMeta(item.location, p.weekday) + renderNotes(item) +
           '</div>' +
         '</section>'
@@ -229,7 +228,6 @@
           tile(p) +
           '<div class="agenda-body">' +
             '<p class="agenda-title">' + escapeHtml(item.purpose || '') + '</p>' +
-            '<span class="sr-only">' + fullDate(p) + '. </span>' +
             renderMeta(item.location, p.weekday) + renderNotes(item) +
           '</div>' +
         '</li>'
@@ -258,10 +256,9 @@
       });
     }
 
-    // One quiet line: weekday · venue (linked to the map) · town. The weekday is
-    // visual only; screen readers already heard the full date.
+    // One quiet line: full date | venue (linked to the map) · town.
     function renderMeta(loc, weekday) {
-      const wd = weekday ? '<span aria-hidden="true">' + weekday + '</span>' : '';
+      const wd = weekday ? '<span>' + weekday + '</span>' : '';
       if (typeof loc === 'string') loc = { name: loc };
       if (!loc || !loc.name) return wd ? '<div class="event-meta">' + wd + '</div>' : '';
       const name = loc.mapUrl

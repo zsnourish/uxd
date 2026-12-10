@@ -370,3 +370,11 @@ footer.site { display: flex; align-items: center; justify-content: center; gap: 
 .place-icon { font-size: 15px; color: var(--sage); }
 .event-meta a.map-link { color: var(--sage-deep); font-weight: 600; text-decoration: underline; text-decoration-color: #8fb3a0; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .event-meta a.map-link:hover { text-decoration-color: currentColor; }
+
+/* Updates: links at body weight; older updates match past events */
+.feed-text a { font-weight: inherit; text-decoration-color: #8fb3a0; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.feed-text a:hover { text-decoration-color: currentColor; }
+.filters:has(> .past-toggle:only-child[hidden]) { display: none; }
+.past-events .day-group:first-of-type { margin-top: 16px; }
+.past-events .feed-text { color: var(--muted); }
+.filters:has(> .past-toggle:only-child) { justify-content: flex-end; margin-bottom: 8px; }
