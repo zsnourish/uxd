@@ -28,7 +28,7 @@ function stripEmoji(text) {
   return { icon, text: clean.replace(/[\s ]+/g, ' ').trim() };
 }
 
-// Rich text → [{ text, href? }], emojis removed, links kept.
+// Rich text → [{ text, href?, bold? }], emojis removed, links and bold kept.
 function richSegments(rich) {
   let icon = '';
   const segs = (rich || [])
@@ -39,7 +39,10 @@ function richSegments(rich) {
       const raw = (t.plain_text || '').replace(EMOJI, '').replace(/ /g, ' ');
       const text = raw.replace(/\s+/g, ' ');
       const href = t.href || t.text?.link?.url || null;
-      return text ? (href ? { text, href } : { text }) : null;
+      if (!text) return null;
+      const seg = href ? { text, href } : { text };
+      if (t.annotations?.bold) seg.bold = true;
+      return seg;
     })
     .filter(Boolean);
   if (segs.length) {

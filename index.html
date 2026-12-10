@@ -30,7 +30,6 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">UX and Design at Nourish</p>
       <h1 class="page-title">Team updates</h1>
       <p class="page-sub">Announcements, hiring news and decisions for the team.</p>
     </div>
@@ -57,75 +56,40 @@
           el.innerHTML = '<div class="state">No updates yet.</div>';
           return;
         }
-        el.innerHTML = renderQuarters(data);
-        wireTabs();
+        el.innerHTML = renderFeed(data);
       } catch (err) {
         el.innerHTML = '<div class="state error">Couldn\'t load updates right now (' + err.message + '). Check that the Netlify function is deployed and NOTION_TOKEN is set.</div>';
       }
     }
 
-    function quarterKey(dateStr) {
-      const d = new Date(dateStr);
-      const q = Math.floor(d.getMonth() / 3) + 1;
-      return d.getFullYear() + '-Q' + q;
-    }
-
-    function quarterLabel(key) {
-      const [year, q] = key.split('-Q');
-      const ranges = { 1: 'Jan–Mar', 2: 'Apr–Jun', 3: 'Jul–Sep', 4: 'Oct–Dec' };
-      return ranges[q] + ' ' + year.slice(2);
-    }
-
-    function renderQuarters(data) {
-      const withDates = data.filter(item => item.date);
-      const undated = data.filter(item => !item.date);
-
-      const groups = {};
-      withDates.forEach(item => {
-        const key = quarterKey(item.date);
-        (groups[key] = groups[key] || []).push(item);
+    // One feed, newest month first. Each month gets one heading carrying its
+    // subjects and count, so rows don't repeat them; rows keep a quiet date.
+    function renderFeed(data) {
+      const days = {};
+      const order = [];
+      data.forEach(item => {
+        const key = item.date ? item.date.slice(0, 7) : 'undated';
+        if (!days[key]) { days[key] = []; order.push(key); }
+        days[key].push(item);
       });
-
-      // Newest quarter first
-      const quarterKeys = Object.keys(groups).sort().reverse();
-
-      const today = new Date();
-      const currentKey = quarterKey(today.toISOString());
-      let defaultKey = quarterKeys.includes(currentKey) ? currentKey : quarterKeys[0];
-
-      let tabsHtml = '<div class="quarter-tabs">';
-      let panelsHtml = '';
-
-      quarterKeys.forEach(key => {
-        const isActive = key === defaultKey;
-        tabsHtml += '<button class="quarter-tab' + (isActive ? ' active' : '') + '" data-quarter="' + key + '">' + quarterLabel(key) + '</button>';
-        panelsHtml += '<div class="quarter-panel' + (isActive ? ' active' : '') + '" data-quarter-panel="' + key + '">' +
-          groups[key].map(renderCard).join('') +
-        '</div>';
-      });
-
-      if (undated.length) {
-        const isActive = quarterKeys.length === 0;
-        tabsHtml += '<button class="quarter-tab' + (isActive ? ' active' : '') + '" data-quarter="undated">Undated</button>';
-        panelsHtml += '<div class="quarter-panel' + (isActive ? ' active' : '') + '" data-quarter-panel="undated">' +
-          undated.map(renderCard).join('') +
-        '</div>';
-      }
-
-      tabsHtml += '</div>';
-      return tabsHtml + panelsHtml;
-    }
-
-    function wireTabs() {
-      document.querySelectorAll('.quarter-tab').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const key = btn.getAttribute('data-quarter');
-          document.querySelectorAll('.quarter-tab').forEach(b => b.classList.toggle('active', b === btn));
-          document.querySelectorAll('.quarter-panel').forEach(p =>
-            p.classList.toggle('active', p.getAttribute('data-quarter-panel') === key)
-          );
-        });
-      });
+      order.sort((a, b) => a === 'undated' ? 1 : b === 'undated' ? -1 : b.localeCompare(a));
+      return order.map(key => {
+        const items = days[key];
+        const heading = key === 'undated'
+          ? 'Undated'
+          : new Date(key + '-15T12:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+        const subjects = [...new Set(items.map(i => i.subject).filter(Boolean))].join(', ');
+        const count = items.length === 1 ? '1 update' : items.length + ' updates';
+        return (
+          '<section class="day-group" aria-labelledby="d-' + key + '">' +
+            '<div class="group-heading">' +
+              '<h2 id="d-' + key + '">' + heading + '</h2>' +
+              '<span>' + escapeHtml(subjects ? subjects + ' · ' + count : count) + '</span>' +
+            '</div>' +
+            '<ul class="feed">' + items.map((it, i) => renderItem(it, !i || items[i - 1].date !== it.date)).join('') + '</ul>' +
+          '</section>'
+        );
+      }).join('');
     }
 
     const SUBJECT_ICON = {
@@ -137,22 +101,21 @@
       'Design Roles': 'briefcase'
     };
 
-    function renderCard(item) {
-      const dateStr = item.date
-        ? new Date(item.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-        : '';
+    function renderItem(item, showDate) {
       const actionPill = item.actionNeeded && item.actionNeeded !== 'No'
-        ? '<span class="pill action">' + escapeHtml(item.actionNeeded) + '</span>'
+        ? (item.actionNeeded === 'Yes'
+          ? ' <span class="pill action">Action needed</span>'
+          : ' <span class="pill">' + escapeHtml(item.actionNeeded.replace(/[^\p{L}\p{N} ]/gu, '').trim()) + '</span>')
         : '';
       return (
-        '<div class="update-card">' +
-          '<div class="update-meta">' +
-            (item.subject ? '<span class="pill">' + escapeHtml(item.subject) + '</span>' : '') +
-            '<span class="update-date">' + dateStr + '</span>' +
-            actionPill +
+        '<li class="feed-item">' +
+          '<span class="feed-icon">' + icon(item.icon || SUBJECT_ICON[item.subject] || 'megaphone-simple') + '</span>' +
+          '<div class="feed-text">' +
+            (item.date && showDate ? '<time class="feed-date" datetime="' + item.date.slice(0, 10) + '">' +
+              new Date(item.date.slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace('Sept', 'Sep') + '</time>' : '') +
+            renderRich(item.update) + actionPill +
           '</div>' +
-          '<div class="update-body">' + icon(item.icon || SUBJECT_ICON[item.subject] || 'megaphone-simple', 'update-icon') + '<div>' + renderRich(item.update) + '</div></div>' +
-        '</div>'
+        '</li>'
       );
     }
 

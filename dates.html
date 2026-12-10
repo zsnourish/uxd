@@ -31,7 +31,6 @@
 
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow">UX and Design at Nourish</p>
       <h1 class="page-title">Team dates</h1>
       <p class="page-sub">Team days, kickoffs and events coming up.</p>
     </div>
@@ -42,9 +41,9 @@
     <div class="filters" role="group" aria-label="Filter events">
       <div class="chips">
       <span class="filters-label">Show</span>
-      <button type="button" class="chip team" data-cat="team" aria-pressed="false"><span class="chip-dot"></span><svg class="chip-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>UX/Design<span class="chip-more"> team events</span></span></button>
-      <button type="button" class="chip org" data-cat="org" aria-pressed="false"><span class="chip-dot"></span><svg class="chip-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nourish<span class="chip-more"> org events</span></span></button>
-      <button type="button" class="chip external" data-cat="external" aria-pressed="false"><span class="chip-dot"></span><svg class="chip-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Non-Nourish<span class="chip-more"> events</span></span></button>
+      <button type="button" class="chip team" data-cat="team" aria-pressed="false"><svg class="chip-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>UX/Design<span class="chip-more"> team events</span></span></button>
+      <button type="button" class="chip org" data-cat="org" aria-pressed="false"><svg class="chip-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Nourish<span class="chip-more"> org events</span></span></button>
+      <button type="button" class="chip external" data-cat="external" aria-pressed="false"><svg class="chip-tick" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Non-Nourish<span class="chip-more"> events</span></span></button>
       <button type="button" class="chip-clear" hidden>Clear filters</button>
       </div>
       <button type="button" class="past-toggle" aria-expanded="false" aria-controls="past" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Past events</span></button>
@@ -102,76 +101,145 @@
           el.innerHTML = '<div class="state">No events yet.</div>';
           return;
         }
-        data.sort((a, b) => new Date(a.dateStart) - new Date(b.dateStart));
-        allEvents = data;
-        render(data);
+        const dated = data.filter(item => item.dateStart);
+        dated.sort((a, b) => a.dateStart.localeCompare(b.dateStart));
+        allEvents = dated;
+        render(dated);
       } catch (err) {
         el.innerHTML = '<div class="state error">Couldn\'t load events right now (' + err.message + '). Check that the Netlify function is deployed and NOTION_TOKEN is set.</div>';
       }
     }
 
+    const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const startOf = item => new Date(item.dateStart.slice(0, 10) + 'T00:00:00');
+    const endOf = item => item.dateEnd ? new Date(item.dateEnd.slice(0, 10) + 'T00:00:00') : startOf(item);
+
+    // Nourish's year runs April to March: Jan–Mar is Q4, Apr–Jun is Q1.
+    function fiscalQuarter(d) {
+      const m = d.getMonth();
+      const q = m < 3 ? 4 : Math.floor(m / 3);
+      const first = m - (m % 3);
+      return {
+        key: d.getFullYear() + '-' + first,
+        label: 'Q' + q + ' · ' + MONTHS[first] + ' to ' + MONTHS[first + 2] + ' ' + d.getFullYear()
+      };
+    }
+
     function render(all) {
       const el = document.getElementById('content');
       const data = picked.size ? all.filter(item => picked.has(catKey(item))) : all;
-      {
-        const today = new Date(); today.setHours(0,0,0,0);
-        const upcoming = data.filter(item => new Date(item.dateStart) >= today);
-        const past = data.filter(item => new Date(item.dateStart) < today).reverse(); // most recent past first
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      // Events still running today count as upcoming.
+      const upcoming = data.filter(item => endOf(item) >= today);
+      const past = data.filter(item => endOf(item) < today).reverse(); // most recent first
 
-        let html = upcoming.length
-          ? renderGrouped(upcoming)
-          : '<div class="state">' + (picked.size ? 'No upcoming events of this type.' : 'No upcoming events.') + '</div>';
-
-        const toggle = document.querySelector('.past-toggle');
-        toggle.hidden = !past.length;
-        toggle.querySelector('span').textContent = 'Past events (' + past.length + ')';
-        if (past.length && showPast) {
-          html += '<section id="past" class="past-events" aria-label="Past events"><h2 class="past-heading">Past events</h2>' + renderGrouped(past) + '</section>';
-        }
-
-        el.innerHTML = html;
-        wireReadMore();
-      }
-    }
-
-    function renderGrouped(events) {
       let html = '';
-      let currentMonth = '';
-      events.forEach(item => {
-        const d = new Date(item.dateStart);
-        const monthLabel = d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-        if (monthLabel !== currentMonth) {
-          html += '<div class="month-heading">' + monthLabel + '</div>';
-          currentMonth = monthLabel;
-        }
-        html += renderRow(item, d);
-      });
-      return html;
+      if (upcoming.length) {
+        html += renderNext(upcoming[0], today);
+        const rest = upcoming.slice(1);
+        if (rest.length) html += '<h2 class="sr-only">Later</h2>' + renderGrouped(rest, 'u');
+      } else {
+        html += '<div class="state">' + (picked.size ? 'No upcoming events of this type.' : 'No upcoming events.') + '</div>';
+      }
+
+      const toggle = document.querySelector('.past-toggle');
+      toggle.hidden = !past.length;
+      toggle.querySelector('span').textContent = 'Past events (' + past.length + ')';
+      if (past.length && showPast) {
+        html += '<section id="past" class="past-events" aria-labelledby="past-h"><h2 id="past-h" class="past-heading">Past events</h2>' + renderGrouped(past, 'p') + '</section>';
+      }
+
+      el.innerHTML = html;
+      wireReadMore();
     }
 
-    function renderRow(item, d) {
-      const catClass = CATEGORY_CLASS[item.category] || '';
-      const month = d.toLocaleDateString('en-GB', { month: 'short' });
-      const end = item.dateEnd && item.dateEnd !== item.dateStart ? new Date(item.dateEnd) : null;
-      const day = end ? d.getDate() + '–' + end.getDate() : String(d.getDate());
-      const dateLabel = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
-        (end ? ' to ' + end.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
-      const meta = renderMeta(item.location);
-      const notes = item.notes && item.notes.length
+    function renderGrouped(events, prefix) {
+      const groups = [];
+      events.forEach(item => {
+        const q = fiscalQuarter(startOf(item));
+        let g = groups[groups.length - 1];
+        if (!g || g.key !== q.key) { g = { ...q, items: [] }; groups.push(g); }
+        g.items.push(item);
+      });
+      return groups.map(g => {
+        const id = prefix + '-' + g.key;
+        const count = g.items.length === 1 ? '1 event' : g.items.length + ' events';
+        return '<section class="quarter" aria-labelledby="' + id + '">' +
+          '<div class="group-heading"><h3 id="' + id + '">' + g.label + '</h3><span>' + count + '</span></div>' +
+          '<ul class="agenda">' + g.items.map(renderRow).join('') + '</ul>' +
+        '</section>';
+      }).join('');
+    }
+
+    // "4 Feb", "26–27 Jan", "30 Jan – 2 Feb"
+    function dateParts(item) {
+      const d = startOf(item), e = endOf(item);
+      const multi = e > d;
+      const day = !multi ? String(d.getDate())
+        : d.getMonth() === e.getMonth() ? d.getDate() + '–' + e.getDate()
+        : d.getDate() + ' ' + MONTHS[d.getMonth()] + ' – ' + e.getDate();
+      const month = d.getMonth() === e.getMonth() ? MONTHS[d.getMonth()] : MONTHS[d.getMonth()] + '–' + MONTHS[e.getMonth()];
+      const tileDay = multi ? d.getDate() + '–' + e.getDate() : String(d.getDate());
+      const wd = x => x.toLocaleDateString('en-GB', { weekday: multi ? 'short' : 'long' });
+      const weekday = multi ? wd(d) + ' to ' + wd(e) : wd(d);
+      return { d, e, multi, day, month, tileDay, weekday };
+    }
+
+    function relative(item, today) {
+      const p = dateParts(item);
+      if (p.d <= today) return p.multi && p.e > today ? 'Happening now' : 'Today';
+      const days = Math.round((p.d - today) / 86400000);
+      if (days === 1) return 'Tomorrow';
+      if (days < 14) return 'In ' + days + ' days';
+      return 'In ' + Math.round(days / 7) + ' weeks';
+    }
+
+    function fullDate(p) {
+      return p.d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) +
+        (p.multi ? ' to ' + p.e.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) : '');
+    }
+
+    // Calendar tile: month strip over the day. Screen readers get the full date instead.
+    function tile(p, cls) {
+      return '<div class="cal' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
+        '<span class="cal-month">' + p.month + '</span>' +
+        '<span class="cal-day' + (p.multi ? ' range' : '') + '">' + p.tileDay + '</span>' +
+      '</div>';
+    }
+
+    function renderNext(item, today) {
+      const p = dateParts(item);
+      return (
+        '<section class="next-up" aria-labelledby="next-h">' +
+          tile(p, 'cal-lg') +
+          '<div class="next-body">' +
+            '<h2 id="next-h" class="next-label">Next up · ' + relative(item, today) + '</h2>' +
+            '<p class="next-title">' + escapeHtml(item.purpose || '') + '</p>' +
+            '<span class="sr-only">' + fullDate(p) + '. </span>' +
+            renderMeta(item.location, p.weekday) + renderNotes(item) +
+          '</div>' +
+        '</section>'
+      );
+    }
+
+    function renderRow(item) {
+      const p = dateParts(item);
+      return (
+        '<li class="agenda-row">' +
+          tile(p) +
+          '<div class="agenda-body">' +
+            '<p class="agenda-title">' + escapeHtml(item.purpose || '') + '</p>' +
+            '<span class="sr-only">' + fullDate(p) + '. </span>' +
+            renderMeta(item.location, p.weekday) + renderNotes(item) +
+          '</div>' +
+        '</li>'
+      );
+    }
+
+    function renderNotes(item) {
+      return item.notes && item.notes.length
         ? '<div class="event-notes clamped">' + renderRich(item.notes) + '</div>'
         : '';
-      return (
-        '<div class="event-row ' + catClass + '">' +
-          '<div class="event-date" aria-label="' + escapeHtml(dateLabel) + '">' +
-            '<span class="event-day' + (end ? ' range' : '') + '">' + day + '</span>' +
-            '<span class="event-month">' + month + '</span>' +
-          '</div>' +
-          '<div class="event-body">' +
-            '<div class="event-purpose">' + escapeHtml(item.purpose || '') + '</div>' +
-            meta + notes +
-          '</div>' +
-        '</div>'
-      );
     }
 
     // Notes show up to 2 lines; Read more appears only when they run longer.
@@ -190,15 +258,19 @@
       });
     }
 
-    // One quiet line: venue (linked to the map) · town.
-    function renderMeta(loc) {
-      if (!loc) return '';
+    // One quiet line: weekday · venue (linked to the map) · town. The weekday is
+    // visual only; screen readers already heard the full date.
+    function renderMeta(loc, weekday) {
+      const wd = weekday ? '<span aria-hidden="true">' + weekday + '</span>' : '';
       if (typeof loc === 'string') loc = { name: loc };
-      if (!loc.name) return '';
+      if (!loc || !loc.name) return wd ? '<div class="event-meta">' + wd + '</div>' : '';
       const name = loc.mapUrl
-        ? '<a href="' + escapeHtml(loc.mapUrl) + '" target="_blank" rel="noopener">' + escapeHtml(loc.name) + '</a>'
+        ? '<a class="map-link" href="' + escapeHtml(loc.mapUrl) + '" target="_blank" rel="noopener">' + escapeHtml(loc.name) +
+          '<span class="sr-only"> (opens map in a new tab)</span></a>'
         : escapeHtml(loc.name);
-      return '<div class="event-meta">' + name + (loc.detail ? ' · ' + escapeHtml(loc.detail) : '') + '</div>';
+      const place = '<span class="event-place">' + icon('map-pin', 'place-icon') + name +
+        (loc.detail ? '<span class="place-detail"> · ' + escapeHtml(loc.detail) + '</span>' : '') + '</span>';
+      return '<div class="event-meta">' + (wd ? wd + '<span class="meta-sep" aria-hidden="true"></span>' : '') + place + '</div>';
     }
 
     function escapeHtml(str) {

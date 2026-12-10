@@ -84,7 +84,7 @@ nav.tabs a.active { color: var(--sage-deep); background: var(--tint-2); }
   background: url('/assets/nourish-mark.png') no-repeat center / contain; opacity: 0.08; pointer-events: none;
 }
 .hero .wrap { position: relative; z-index: 1; }
-.hero .wrap { padding: 36px 24px 28px; }
+.hero .wrap { padding: 28px 24px 24px; }
 .eyebrow { margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--sage); }
 h1.page-title { font-size: 32px; line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; color: var(--ink); }
 p.page-sub { color: var(--muted); font-size: 15px; margin: 0; }
@@ -101,7 +101,6 @@ p.page-sub { color: var(--muted); font-size: 15px; margin: 0; }
   margin-bottom: 12px;
   transition: box-shadow 0.15s;
 }
-.update-card:hover { box-shadow: var(--shadow-card); }
 .update-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
 .pill {
   display: inline-block;
@@ -133,7 +132,6 @@ p.page-sub { color: var(--muted); font-size: 15px; margin: 0; }
   margin-bottom: 10px;
   transition: box-shadow 0.15s;
 }
-.event-row:hover { box-shadow: var(--shadow-card); }
 .event-row.category-org { --cat: var(--cat-org); --cat-bg: var(--cat-org-bg); }
 .event-row.category-external { --cat: var(--cat-ext); --cat-bg: var(--cat-ext-bg); }
 
@@ -281,3 +279,94 @@ footer.site { display: flex; align-items: center; justify-content: center; gap: 
   font: inherit; font-size: 12px; font-weight: 700; color: var(--sage);
 }
 .read-more:hover { color: var(--sage-deep); text-decoration: underline; }
+
+
+/* ─────────────────────────────────────────────────────
+   Dec 2026 refresh: day-grouped updates feed, quarter-grouped
+   agenda with a next-up card. Category shown as text, not colour alone.
+───────────────────────────────────────────────────── */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.group-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.group-heading h2, .group-heading h3 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; color: var(--ink); }
+.group-heading span { font-size: 13px; font-weight: 500; color: var(--faint); white-space: nowrap; }
+
+/* Updates feed */
+.day-group + .day-group { margin-top: 36px; }
+.feed, .agenda { list-style: none; margin: 0; padding: 0; background: var(--canvas); border-radius: var(--radius-lg); box-shadow: var(--ring); }
+.feed-item { display: flex; gap: 14px; align-items: flex-start; padding: 14px 18px; }
+.feed-item + .feed-item { border-top: 1px solid var(--line-soft); }
+.feed-icon { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--tint-2); color: var(--sage-deep); display: flex; align-items: center; justify-content: center; font-size: 17px; }
+.feed-date { display: block; font-size: 13px; font-weight: 600; color: var(--faint); line-height: 1.4; }
+.feed-text { flex: 1; min-width: 0; padding-top: 1px; font-size: 15px; line-height: 1.6; color: var(--text); }
+.feed-text strong { color: var(--ink); font-weight: 700; }
+.feed-text a { color: var(--sage-deep); font-weight: 600; text-decoration: underline; text-decoration-color: var(--tint-3); text-underline-offset: 2px; }
+.feed-text .pill { margin-left: 4px; vertical-align: 1px; }
+
+/* Category colours as one variable set */
+.cat-team { --cat: var(--cat-team); --cat-bg: var(--cat-team-bg); }
+.cat-org { --cat: var(--cat-org); --cat-bg: var(--cat-org-bg); }
+.cat-external { --cat: var(--cat-ext); --cat-bg: var(--cat-ext-bg); }
+
+/* Next up */
+.next-up { display: flex; gap: 18px; align-items: flex-start; padding: 18px 20px; margin-bottom: 36px; border-radius: var(--radius-lg); background: var(--tint); box-shadow: 0 0 0 1px var(--tint-3); border-left: 0; }
+.next-date { flex: none; width: 76px; padding: 10px 0; border-radius: 10px; background: var(--canvas); color: var(--cat); display: flex; flex-direction: column; align-items: center; line-height: 1.1; box-shadow: 0 0 0 1px var(--tint-3); }
+.next-day { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.next-month { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-top: 3px; }
+.next-body { flex: 1; min-width: 0; }
+.next-label { margin: 0 0 2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--sage-deep); }
+.next-title { margin: 0; font-size: 20px; line-height: 1.3; font-weight: 800; letter-spacing: -0.01em; color: var(--ink); }
+.next-when { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.next-up .event-meta { font-size: 14px; }
+
+/* Agenda */
+.quarter + .quarter { margin-top: 28px; }
+.agenda-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 12px 18px; }
+.agenda-row + .agenda-row { border-top: 1px solid var(--line-soft); }
+.agenda-date b { display: block; font-size: 15px; font-weight: 700; color: var(--ink); }
+.agenda-date small { display: block; font-size: 13px; color: var(--faint); font-weight: 500; }
+.agenda-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.agenda-row .event-notes { font-size: 13px; color: var(--muted); margin-top: 2px; line-height: 1.55; }
+.past-events .agenda-row { opacity: 1; }
+.past-events .agenda-title, .past-events .agenda-date b { color: var(--muted); }
+.past-events .quarter:first-of-type { margin-top: 16px; }
+
+@media (max-width: 560px) {
+  .next-up { display: grid; grid-template-columns: 64px minmax(0, 1fr); padding: 16px; gap: 8px 14px; }
+  .next-date { width: 64px; }
+  .next-day { font-size: 18px; }
+  .next-title { font-size: 18px; }
+  .agenda-row { grid-template-columns: 76px minmax(0, 1fr); gap: 4px 12px; padding: 12px 14px; }
+  .feed-item { padding: 12px 14px; gap: 12px; }
+}
+
+/* Calendar tiles (Dec 2026, option 1) and neutral filter chips */
+.cal { flex: none; width: 52px; display: flex; flex-direction: column; text-align: center; border-radius: 8px; overflow: hidden; background: var(--canvas); box-shadow: 0 0 0 1px var(--tint-3); }
+.cal-month { background: var(--tint-2); color: var(--sage-deep); font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 0; line-height: 1.4; }
+.cal-day { font-size: 19px; font-weight: 800; color: var(--ink); letter-spacing: -0.01em; padding: 4px 0 5px; line-height: 1.1; }
+.cal-day.range { font-size: 15px; padding: 6px 0 7px; }
+.cal-lg { width: 68px; }
+.cal-lg .cal-month { font-size: 12px; padding: 3px 0; }
+.cal-lg .cal-day { font-size: 24px; padding: 6px 0 7px; }
+.cal-lg .cal-day.range { font-size: 19px; padding: 8px 0 9px; }
+.agenda-row { display: flex; gap: 16px; align-items: flex-start; }
+.agenda-body { flex: 1; min-width: 0; padding-top: 3px; }
+.next-up { align-items: center; }
+.next-up .event-meta { margin-top: 2px; }
+.chip.org, .chip.external { --cat: var(--cat-team); --cat-bg: var(--cat-team-bg); }
+.chip { padding: 0 14px; }
+@media (max-width: 560px) {
+  .next-up { display: flex; padding: 16px; gap: 14px; }
+  .cal-lg { width: 60px; }
+  .cal-lg .cal-day { font-size: 20px; }
+  .agenda-row { gap: 12px; padding: 12px 14px; }
+  .chip { padding: 0 12px; }
+}
+
+/* Location: pin icon, underlined map link on the weekday line */
+.event-meta { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; }
+.meta-sep { width: 1px; height: 12px; background: var(--tint-3); margin: 0 10px; }
+.event-place { display: inline-flex; align-items: center; gap: 4px; }
+.place-icon { font-size: 15px; color: var(--sage); }
+.event-meta a.map-link { color: var(--sage-deep); font-weight: 600; text-decoration: underline; text-decoration-color: #8fb3a0; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.event-meta a.map-link:hover { text-decoration-color: currentColor; }

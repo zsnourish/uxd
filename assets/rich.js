@@ -13,7 +13,10 @@
   window.renderRich = function (value) {
     if (!value) return '';
     if (typeof value === 'string') return linkify(value);
-    return value.map((s) => (safeHref(s.href) ? link(s.href, s.text) : linkify(s.text))).join('');
+    return value.map((s) => {
+      const html = safeHref(s.href) ? link(s.href, s.text) : linkify(s.text);
+      return s.bold && s.text.trim() ? '<strong>' + html + '</strong>' : html;
+    }).join('');
   };
   window.plainText = function (value) {
     if (!value) return '';
