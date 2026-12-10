@@ -68,7 +68,8 @@
     }
 
     // Same pattern as Team dates: recent updates show, older ones sit behind a toggle.
-    // Recent = dated within the last 3 months.
+    // Recent = the three most recent months that have updates, so quiet spells
+    // never leave the page nearly empty.
     let allUpdates = null;
     let showPast = false;
     document.querySelector('.past-toggle').addEventListener('click', e => {
@@ -80,14 +81,14 @@
 
     function render() {
       const el = document.getElementById('content');
-      const cutoff = new Date(); cutoff.setHours(0, 0, 0, 0); cutoff.setMonth(cutoff.getMonth() - 3);
-      const isRecent = item => item.date && new Date(item.date.slice(0, 10) + 'T00:00:00') >= cutoff;
+      const months = [...new Set(allUpdates.filter(i => i.date).map(i => i.date.slice(0, 7)))].sort().reverse().slice(0, 3);
+      const isRecent = item => item.date && months.includes(item.date.slice(0, 7));
       const recent = allUpdates.filter(isRecent);
       const older = allUpdates.filter(item => !isRecent(item));
 
       let html = recent.length
         ? renderFeed(recent, 'h2')
-        : '<div class="state">No updates in the last 3 months.</div>';
+        : '<div class="state">No dated updates yet.</div>';
 
       const toggle = document.querySelector('.past-toggle');
       toggle.hidden = !older.length;
