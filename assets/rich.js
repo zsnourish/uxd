@@ -13,9 +13,12 @@
   window.renderRich = function (value) {
     if (!value) return '';
     if (typeof value === 'string') return linkify(value);
+    // Bold is for picking out part of a line (a name). A line that is bold all
+    // the way through in Notion reads as normal text, like its neighbours.
+    const allBold = value.every((s) => s.bold || !s.text.trim());
     return value.map((s) => {
       const html = safeHref(s.href) ? link(s.href, s.text) : linkify(s.text);
-      return s.bold && s.text.trim() ? '<strong>' + html + '</strong>' : html;
+      return s.bold && !allBold && s.text.trim() ? '<strong>' + html + '</strong>' : html;
     }).join('');
   };
   window.plainText = function (value) {
