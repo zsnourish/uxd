@@ -175,15 +175,21 @@
       const day = !multi ? String(d.getDate())
         : d.getMonth() === e.getMonth() ? d.getDate() + '–' + e.getDate()
         : d.getDate() + ' ' + MONTHS[d.getMonth()] + ' – ' + e.getDate();
-      const month = d.getMonth() === e.getMonth() ? MONTHS[d.getMonth()] : MONTHS[d.getMonth()] + '–' + MONTHS[e.getMonth()];
-      const tileDay = multi ? d.getDate() + '–' + e.getDate() : String(d.getDate());
-      // Full date, e.g. "Thursday 4 February 2027", "Tuesday 26 to Wednesday 27 January 2027".
-      const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-      const wd = x => x.toLocaleDateString('en-GB', { weekday: 'long' });
-      const my = x => LONG[x.getMonth()] + ' ' + x.getFullYear();
-      const weekday = !multi ? wd(d) + ' ' + d.getDate() + ' ' + my(d)
-        : wd(d) + ' ' + d.getDate() + (d.getMonth() === e.getMonth() ? '' : ' ' + LONG[d.getMonth()]) +
-          ' to ' + wd(e) + ' ' + e.getDate() + ' ' + my(e);
+      // Tile shows the first day only; the line below carries the whole range.
+      const month = MONTHS[d.getMonth()];
+      const tileDay = String(d.getDate());
+      // "Thu 4 Feb 2027", "Tue 26 – Wed 27 Jan 2027 · 2 days", "Sat 30 Jan – Tue 2 Feb 2027 · 4 days"
+      const wd = x => x.toLocaleDateString('en-GB', { weekday: 'short' }).replace('.', '');
+      const full = x => wd(x) + ' ' + x.getDate() + ' ' + MONTHS[x.getMonth()] + ' ' + x.getFullYear();
+      let weekday = full(d);
+      if (multi) {
+        const sameYear = d.getFullYear() === e.getFullYear();
+        const startPart = d.getMonth() === e.getMonth() && sameYear ? wd(d) + ' ' + d.getDate()
+          : sameYear ? wd(d) + ' ' + d.getDate() + ' ' + MONTHS[d.getMonth()]
+          : full(d);
+        const days = Math.round((e - d) / 86400000) + 1;
+        weekday = startPart + ' – ' + full(e) + ' · ' + days + ' days';
+      }
       return { d, e, multi, day, month, tileDay, weekday };
     }
 
@@ -200,7 +206,7 @@
     function tile(p, cls) {
       return '<div class="cal' + (cls ? ' ' + cls : '') + '" aria-hidden="true">' +
         '<span class="cal-month">' + p.month + '</span>' +
-        '<span class="cal-day' + (p.multi ? ' range' : '') + '">' + p.tileDay + '</span>' +
+        '<span class="cal-day">' + p.tileDay + '</span>' +
       '</div>';
     }
 
@@ -264,7 +270,7 @@
         : escapeHtml(loc.name);
       const place = '<span class="event-place">' + icon('map-pin', 'place-icon') + name +
         (loc.detail ? '<span class="place-detail"> · ' + escapeHtml(loc.detail) + '</span>' : '') + '</span>';
-      return '<div class="event-meta">' + (wd ? wd + '<span class="meta-sep" aria-hidden="true"></span>' : '') + place + '</div>';
+      return '<div class="event-meta">' + wd + place + '</div>';
     }
 
     function escapeHtml(str) {

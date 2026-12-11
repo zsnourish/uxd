@@ -390,3 +390,12 @@ footer.site { display: flex; align-items: center; justify-content: center; gap: 
 .more-toggle svg { width: 16px; height: 16px; transition: transform 0.15s; }
 .more-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
 .more-toggle + .past-events { margin-top: 24px; }
+
+/* Date tiles: first day only, medium weight, tabular numerals */
+.cal { width: 52px; font-variant-numeric: tabular-nums; }
+.cal-day, .cal-lg .cal-day { font-weight: 600; letter-spacing: 0; }
+.cal-day { font-size: 20px; padding: 5px 0 6px; }
+.cal-lg { width: 60px; }
+.cal-lg .cal-day { font-size: 24px; padding: 6px 0 7px; }
+@media (max-width: 560px) { .cal-lg { width: 56px; } .cal-lg .cal-day { font-size: 22px; } }
+.event-meta { column-gap: 16px; }
