@@ -399,3 +399,6 @@ footer.site { display: flex; align-items: center; justify-content: center; gap: 
 .cal-lg .cal-day { font-size: 24px; padding: 6px 0 7px; }
 @media (max-width: 560px) { .cal-lg { width: 56px; } .cal-lg .cal-day { font-size: 22px; } }
 .event-meta { column-gap: 16px; }
+.event-place { gap: 2px; }
+.place-icon { font-size: 14px; margin-left: -1px; }
+.event-meta { column-gap: 12px; }
