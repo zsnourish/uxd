@@ -402,3 +402,5 @@ footer.site { display: flex; align-items: center; justify-content: center; gap: 
 .event-place { gap: 2px; }
 .place-icon { font-size: 14px; margin-left: -1px; }
 .event-meta { column-gap: 12px; }
+.event-meta a.map-link { text-decoration: none; }
+.event-meta a.map-link:hover { text-decoration: underline; text-decoration-color: currentColor; }

@@ -264,7 +264,9 @@
       const wd = weekday ? '<span>' + weekday + '</span>' : '';
       if (typeof loc === 'string') loc = { name: loc };
       if (!loc || !loc.name) return wd ? '<div class="event-meta">' + wd + '</div>' : '';
-      const name = loc.mapUrl
+      // Only a specific venue (one with a town alongside) links to the map; a bare
+      // city or town name is plain text.
+      const name = loc.mapUrl && loc.detail
         ? '<a class="map-link" href="' + escapeHtml(loc.mapUrl) + '" target="_blank" rel="noopener">' + escapeHtml(loc.name) +
           '<span class="sr-only"> (opens map in a new tab)</span></a>'
         : escapeHtml(loc.name);
